@@ -3,50 +3,99 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>synapse-web v1.0 Dashboard</title>
+  <title>synapse-web ? Local Snapshot Tool</title>
   <style>
-    body{font-family:system-ui,Segoe UI,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:24px}
-    .card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;margin-bottom:16px}
-    input[type=file]{margin:8px 0}
-    pre{background:#0b0f14;padding:12px;border-radius:8px;overflow:auto;font-size:13px}
-    .row{display:flex;gap:12px;flex-wrap:wrap}
-    .pill{padding:4px 10px;border-radius:999px;background:#1f6feb33;border:1px solid #58a6ff66;font-size:12px}
+    body{font-family:system-ui,Segoe UI,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:24px;max-width:980px;margin-inline:auto}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-bottom:14px}
+    input,textarea,select,button{background:#0b0f14;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:9px 12px;font:inherit}
+    textarea{width:100%;min-height:76px;box-sizing:border-box}
+    button{background:#238636;border-color:#2ea043;cursor:pointer;font-weight:600}
+    button.sec{background:#21262d;border-color:#30363d}
+    .item{border:1px solid #30363d;border-radius:10px;padding:12px;margin-top:10px;background:#0b0f14}
+    .ok{color:#3fb950}.bad{color:#f85149}.muted{color:#8b949e;font-size:13px}
   </style>
 </head>
 <body>
-  <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:12px">
-    <h2 style="margin:0">synapse-web Log Viewer</h2>
-    <span class="pill">v1.0 Local</span>
+  <div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <div><h2 style="margin:0">synapse-web</h2><div class="muted">Playwright + Python URL Snapshot Tool (Local Server Mode)</div></div>
+    <button class="sec" onclick="loadLogs()">Refresh Logs</button>
   </div>
   <div class="card">
-    <div>Load <code>logs/last_browse.json</code> or <code>logs/history.jsonl</code>:</div>
-    <input id="picker" type="file" multiple accept=".json,.jsonl,.txt" />
-    <div id="summary" style="margin-top:8px;color:#8b949e">No log files loaded yet.</div>
+    <div class="row">
+      <input id="singleUrl" style="flex:1;min-width:260px" placeholder="https://example.com" />
+      <button onclick="runBrowse()">Snapshot URL</button>
+    </div>
+    <div style="margin-top:10px">
+      <textarea id="batchUrls" placeholder="Batch URLs (one per line)&#10;https://example.com&#10;https://example.org"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button onclick="runBatch()">Run Batch</button>
+        <button class="sec" onclick="exportJson()">Export JSON</button>
+        <span id="status" class="muted">Ready</span>
+      </div>
+    </div>
   </div>
   <div class="card">
-    <strong>Output</strong>
-    <pre id="out">Select logs/last_browse.json or logs/history.jsonl to inspect runs.</pre>
+    <div class="row" style="justify-content:space-between">
+      <strong>History</strong>
+      <div class="row">
+        <input id="q" placeholder="Filter title/URL..." oninput="render()" />
+        <select id="filter" onchange="render()"><option value="all">All</option><option value="ok">OK</option><option value="fail">Failed</option></select>
+      </div>
+    </div>
+    <div id="cards"></div>
   </div>
   <script>
-    const picker = document.getElementById("picker");
-    const out = document.getElementById("out");
-    const summary = document.getElementById("summary");
-    picker.addEventListener("change", async () => {
-      const rows = [];
-      for (const f of picker.files) {
-        const text = await f.text();
-        if (f.name.endsWith(".jsonl")) {
-          for (const ln of text.split(/\r?\n/).filter(Boolean)) {
-            try { rows.push(JSON.parse(ln)); } catch {}
-          }
-        } else {
-          try { rows.push(JSON.parse(text)); } catch {}
-        }
+    let rows = [];
+    const statusEl = document.getElementById('status');
+    async function loadLogs(){
+      try{
+        const r = await fetch('/api/logs');
+        if(!r.ok) throw new Error('No API');
+        const d = await r.json();
+        rows = (d.history || []).slice().reverse();
+        render();
+        statusEl.textContent = `Loaded ${rows.length} runs`;
+      }catch{
+        statusEl.textContent = 'Static mode: start `py server.py` for live runs';
       }
-      const ok = rows.filter(r => r.returncode === 0).length;
-      summary.textContent = `Loaded ${rows.length} record(s) | OK: ${ok} | Failed: ${rows.length - ok}`;
-      out.textContent = JSON.stringify(rows.slice(-25).reverse(), null, 2);
-    });
+    }
+    async function runBrowse(){
+      const url = document.getElementById('singleUrl').value.trim();
+      statusEl.textContent = 'Running...';
+      const r = await fetch('/api/browse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+      const d = await r.json();
+      statusEl.textContent = d.ok ? 'Done' : (d.error || 'Failed');
+      await loadLogs();
+    }
+    async function runBatch(){
+      const urls = document.getElementById('batchUrls').value.split(/?
+/);
+      statusEl.textContent = 'Batch running...';
+      const r = await fetch('/api/batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({urls})});
+      const d = await r.json();
+      statusEl.textContent = d.ok ? 'Batch done' : (d.error || 'Batch failed');
+      await loadLogs();
+    }
+    function render(){
+      const q = document.getElementById('q').value.toLowerCase();
+      const f = document.getElementById('filter').value;
+      const list = rows.filter(x => {
+        const ok = (x.returncode ?? 0) === 0;
+        if(f === 'ok' && !ok) return false;
+        if(f === 'fail' && ok) return false;
+        return !q || JSON.stringify(x).toLowerCase().includes(q);
+      });
+      document.getElementById('cards').innerHTML = list.map(x => {
+        const ok = (x.returncode ?? 0) === 0;
+        return `<div class="item"><div class="row" style="justify-content:space-between"><strong class="${ok?'ok':'bad'}">${ok?'OK':'FAIL'}</strong><span class="muted">${x.timestamp||''}</span></div><div>${x.title||'(no title)'}</div><div class="muted">${x.url||''}</div><div class="muted" style="margin-top:6px">${(x.snippet||'').slice(0,220)}</div></div>`;
+      }).join('') || '<div class="muted" style="margin-top:10px">No matching records.</div>';
+    }
+    function exportJson(){
+      const blob = new Blob([JSON.stringify(rows,null,2)],{type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'synapse-history.json'; a.click();
+    }
+    loadLogs();
   </script>
 </body>
 </html>
