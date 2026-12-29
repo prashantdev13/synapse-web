@@ -10,8 +10,6 @@ const url = process.argv[2] || 'https://example.com';
   const snippet = await page.evaluate(() =>
     (document.body?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 220)
   );
-  console.log('URL:', url);
-  console.log('TITLE:', title);
-  console.log('SNIPPET:', snippet);
+  console.log(JSON.stringify({ url, title, snippet }, null, 2));
   await browser.close();
 })();
