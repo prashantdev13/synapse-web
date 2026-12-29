@@ -98,6 +98,7 @@ def browse_url(url):
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
     if proc.returncode != 0:
         print(f"[!] Browser failed ({proc.returncode}): {proc.stderr.strip()}")
+    return proc.returncode
 
 def main():
     parser = argparse.ArgumentParser()
@@ -123,8 +124,15 @@ def main():
             urls = [ln.lstrip("\ufeff").strip() for ln in fp.read_text(encoding="utf-8-sig").splitlines() if ln.lstrip("\ufeff").strip() and not ln.lstrip("\ufeff").strip().startswith("#")]
         else:
             urls = [u.strip() for u in raw.split(",") if u.strip()]
+        ok = 0
+        fail = 0
         for u in urls:
-            browse_url(u)
+            rc = browse_url(u)
+            if rc == 0:
+                ok += 1
+            else:
+                fail += 1
+        print(f"[batch-summary] {ok}/{len(urls)} ok, {fail} failed")
     else:
         print("Use --propose TITLE TEXT | --apply | --clone NAME | --browse URL")
 
