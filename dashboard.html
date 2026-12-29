@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>synapse-web v1.0 Dashboard</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:24px}
+    .card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;margin-bottom:16px}
+    input[type=file]{margin:8px 0}
+    pre{background:#0b0f14;padding:12px;border-radius:8px;overflow:auto;font-size:13px}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .pill{padding:4px 10px;border-radius:999px;background:#1f6feb33;border:1px solid #58a6ff66;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:12px">
+    <h2 style="margin:0">synapse-web Log Viewer</h2>
+    <span class="pill">v1.0 Local</span>
+  </div>
+  <div class="card">
+    <div>Load <code>logs/last_browse.json</code> or <code>logs/history.jsonl</code>:</div>
+    <input id="picker" type="file" multiple accept=".json,.jsonl,.txt" />
+    <div id="summary" style="margin-top:8px;color:#8b949e">No log files loaded yet.</div>
+  </div>
+  <div class="card">
+    <strong>Output</strong>
+    <pre id="out">Select logs/last_browse.json or logs/history.jsonl to inspect runs.</pre>
+  </div>
+  <script>
+    const picker = document.getElementById("picker");
+    const out = document.getElementById("out");
+    const summary = document.getElementById("summary");
+    picker.addEventListener("change", async () => {
+      const rows = [];
+      for (const f of picker.files) {
+        const text = await f.text();
+        if (f.name.endsWith(".jsonl")) {
+          for (const ln of text.split(/\r?\n/).filter(Boolean)) {
+            try { rows.push(JSON.parse(ln)); } catch {}
+          }
+        } else {
+          try { rows.push(JSON.parse(text)); } catch {}
+        }
+      }
+      const ok = rows.filter(r => r.returncode === 0).length;
+      summary.textContent = `Loaded ${rows.length} record(s) | OK: ${ok} | Failed: ${rows.length - ok}`;
+      out.textContent = JSON.stringify(rows.slice(-25).reverse(), null, 2);
+    });
+  </script>
+</body>
+</html>

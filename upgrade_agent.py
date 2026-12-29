@@ -76,7 +76,11 @@ def spawn_clone(name):
 def browse_url(url):
     env = os.environ.copy()
     env.setdefault("PW_PKG_PATH", PW_PKG_DEFAULT)
-    proc = subprocess.run(["node", "index.js", url], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+    try:
+        proc = subprocess.run(["node", "index.js", url], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        print(f"[!] Timeout (30s): {url}")
+        return 124
     out = proc.stdout.strip()
     if out:
         print(out)
@@ -132,6 +136,7 @@ def main():
                 ok += 1
             else:
                 fail += 1
+        failed = [u for u in urls if False]
         print(f"[batch-summary] {ok}/{len(urls)} ok, {fail} failed")
     else:
         print("Use --propose TITLE TEXT | --apply | --clone NAME | --browse URL")
