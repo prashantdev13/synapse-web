@@ -75,7 +75,7 @@ def spawn_clone(name):
 def browse_url(url):
     env = os.environ.copy()
     env.setdefault("PW_PKG_PATH", PW_PKG_DEFAULT)
-    proc = subprocess.run(["node", "index.js", url], env=env, text=True, capture_output=True)
+    proc = subprocess.run(["node", "index.js", url], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True)
     if proc.stdout:
         print(proc.stdout.strip())
     if proc.returncode != 0:
@@ -102,3 +102,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
