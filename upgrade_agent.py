@@ -93,6 +93,8 @@ def browse_url(url):
         }
         with open("logs/last_browse.json", "w", encoding="utf-8") as f:
             json.dump(record, f, indent=2, ensure_ascii=False)
+        with open("logs/history.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
     if proc.returncode != 0:
         print(f"[!] Browser failed ({proc.returncode}): {proc.stderr.strip()}")
 
@@ -117,6 +119,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
