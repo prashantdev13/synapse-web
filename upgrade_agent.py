@@ -1,0 +1,89 @@
+﻿import argparse
+import json
+import os
+import shutil
+from datetime import datetime
+
+def propose_skill(title, instructions):
+    os.makedirs("pending_changes", exist_ok=True)
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    proposal_path = "pending_changes/upgrade_proposal.md"
+    content = (
+        f"# SYNAPSE-X Upgrade Proposal ({ts})\n"
+        f"Title: {title}\n"
+        f"Target: skills/custom_skill.md\n\n"
+        f"## Proposed Skill Content\n{instructions}\n"
+    )
+    with open(proposal_path, "w", encoding="utf-8") as f:
+        f.write(content)
+    print(f"[OK] Upgrade proposal saved to {proposal_path}")
+
+def apply_proposal():
+    proposal_path = "pending_changes/upgrade_proposal.md"
+    if not os.path.exists(proposal_path):
+        print("[!] No upgrade_proposal.md found.")
+        return
+    with open(proposal_path, "r", encoding="utf-8") as f:
+        text = f.read()
+    marker = "## Proposed Skill Content\n"
+    if marker not in text:
+        print("[!] Could not parse proposal content.")
+        return
+    body = text.split(marker, 1)[1].strip()
+    os.makedirs("skills", exist_ok=True)
+    target = "skills/custom_skill.md"
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(body + "\n")
+    print(f"[OK] Applied proposal into {target}")
+
+def spawn_clone(name):
+    safe_name = "".join(c for c in name if c.isalnum() or c in ("-", "_")).strip()
+    if not safe_name:
+        print("[!] Invalid clone name.")
+        return
+    dest = os.path.join("clones", safe_name)
+    if os.path.exists(dest):
+        print(f"[!] Clone '{safe_name}' already exists at {dest}")
+        return
+    os.makedirs(os.path.join(dest, "skills"), exist_ok=True)
+    os.makedirs(os.path.join(dest, "pending_changes"), exist_ok=True)
+
+    for fname in ["config.json", "run_agent.py"]:
+        if os.path.exists(fname):
+            shutil.copy2(fname, os.path.join(dest, fname))
+
+    mem = {
+        "clone_name": safe_name,
+        "parent": "SYNAPSE-X",
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "summary": "Freshly cloned module.",
+        "recent_notes": []
+    }
+    with open(os.path.join(dest, "memory.json"), "w", encoding="utf-8") as f:
+        json.dump(mem, f, indent=2, ensure_ascii=False)
+
+    for skill_file in ["digest.md", "custom_skill.md"]:
+        src = os.path.join("skills", skill_file)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(dest, "skills", skill_file))
+
+    print(f"[OK] Spawned clone '{safe_name}' at {dest}")
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--propose", nargs=2, metavar=("TITLE", "TEXT"), help="Save a safe skill upgrade proposal")
+    parser.add_argument("--apply", action="store_true", help="Apply pending_changes/upgrade_proposal.md into skills/")
+    parser.add_argument("--clone", metavar="NAME", help="Spawn a modular clone under clones/<NAME>")
+    args = parser.parse_args()
+
+    if args.propose:
+        propose_skill(args.propose[0], args.propose[1])
+    elif args.apply:
+        apply_proposal()
+    elif args.clone:
+        spawn_clone(args.clone)
+    else:
+        print("Use --propose TITLE TEXT | --apply | --clone NAME")
+
+if __name__ == "__main__":
+    main()

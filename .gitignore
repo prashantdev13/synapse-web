@@ -1,0 +1,7 @@
+﻿node_modules/
+package-lock.json
+*.exe
+third_party/
+pending_changes/
+clones/
+__pycache__/
