@@ -1,6 +1,7 @@
 ﻿import argparse
 import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 from datetime import datetime
@@ -104,6 +105,7 @@ def main():
     parser.add_argument("--apply", action="store_true", help="Apply pending_changes/upgrade_proposal.md into skills/")
     parser.add_argument("--clone", metavar="NAME", help="Spawn a modular clone under clones/<NAME>")
     parser.add_argument("--browse", metavar="URL", help="Run Playwright index.js for a URL")
+    parser.add_argument("--batch", metavar="URLS_OR_FILE", help="Comma-separated URLs or .txt file")
     args = parser.parse_args()
 
     if args.propose:
@@ -114,6 +116,15 @@ def main():
         spawn_clone(args.clone)
     elif args.browse:
         browse_url(args.browse)
+    elif args.batch:
+        raw = args.batch.strip()
+        fp = Path(raw)
+        if fp.is_file():
+            urls = [ln.strip() for ln in fp.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        else:
+            urls = [u.strip() for u in raw.split(",") if u.strip()]
+        for u in urls:
+            browse_url(u)
     else:
         print("Use --propose TITLE TEXT | --apply | --clone NAME | --browse URL")
 
