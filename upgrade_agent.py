@@ -2,7 +2,10 @@
 import json
 import os
 import shutil
+import subprocess
 from datetime import datetime
+
+PW_PKG_DEFAULT = r"C:\Users\prash\Downloads\noca-controllers-windows-v0.0.2\node_modules\playwright"
 
 def propose_skill(title, instructions):
     os.makedirs("pending_changes", exist_ok=True)
@@ -69,11 +72,21 @@ def spawn_clone(name):
 
     print(f"[OK] Spawned clone '{safe_name}' at {dest}")
 
+def browse_url(url):
+    env = os.environ.copy()
+    env.setdefault("PW_PKG_PATH", PW_PKG_DEFAULT)
+    proc = subprocess.run(["node", "index.js", url], env=env, text=True, capture_output=True)
+    if proc.stdout:
+        print(proc.stdout.strip())
+    if proc.returncode != 0:
+        print(f"[!] Browser failed ({proc.returncode}): {proc.stderr.strip()}")
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--propose", nargs=2, metavar=("TITLE", "TEXT"), help="Save a safe skill upgrade proposal")
     parser.add_argument("--apply", action="store_true", help="Apply pending_changes/upgrade_proposal.md into skills/")
     parser.add_argument("--clone", metavar="NAME", help="Spawn a modular clone under clones/<NAME>")
+    parser.add_argument("--browse", metavar="URL", help="Run Playwright index.js for a URL")
     args = parser.parse_args()
 
     if args.propose:
@@ -82,8 +95,10 @@ def main():
         apply_proposal()
     elif args.clone:
         spawn_clone(args.clone)
+    elif args.browse:
+        browse_url(args.browse)
     else:
-        print("Use --propose TITLE TEXT | --apply | --clone NAME")
+        print("Use --propose TITLE TEXT | --apply | --clone NAME | --browse URL")
 
 if __name__ == "__main__":
     main()
