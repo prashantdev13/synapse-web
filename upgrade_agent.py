@@ -76,8 +76,18 @@ def browse_url(url):
     env = os.environ.copy()
     env.setdefault("PW_PKG_PATH", PW_PKG_DEFAULT)
     proc = subprocess.run(["node", "index.js", url], env=env, text=True, encoding="utf-8", errors="replace", capture_output=True)
-    if proc.stdout:
-        print(proc.stdout.strip())
+    out = proc.stdout.strip()
+    if out:
+        print(out)
+        os.makedirs("logs", exist_ok=True)
+        record = {
+            "timestamp": datetime.now().isoformat(timespec="seconds"),
+            "url": url,
+            "returncode": proc.returncode,
+            "output": out,
+        }
+        with open("logs/last_browse.json", "w", encoding="utf-8") as f:
+            json.dump(record, f, indent=2, ensure_ascii=False)
     if proc.returncode != 0:
         print(f"[!] Browser failed ({proc.returncode}): {proc.stderr.strip()}")
 
@@ -102,5 +112,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 

@@ -5,3 +5,5 @@ third_party/
 pending_changes/
 clones/
 __pycache__/
+
+logs/
