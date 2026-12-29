@@ -80,10 +80,15 @@ def browse_url(url):
     if out:
         print(out)
         os.makedirs("logs", exist_ok=True)
+        try:
+            parsed_data = json.loads(out)
+        except Exception:
+            parsed_data = None
         record = {
             "timestamp": datetime.now().isoformat(timespec="seconds"),
             "url": url,
             "returncode": proc.returncode,
+            "data": parsed_data,
             "output": out,
         }
         with open("logs/last_browse.json", "w", encoding="utf-8") as f:
@@ -112,6 +117,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
