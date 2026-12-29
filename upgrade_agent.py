@@ -120,7 +120,7 @@ def main():
         raw = args.batch.strip()
         fp = Path(raw)
         if fp.is_file():
-            urls = [ln.strip() for ln in fp.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.strip().startswith("#")]
+            urls = [ln.lstrip("\ufeff").strip() for ln in fp.read_text(encoding="utf-8-sig").splitlines() if ln.lstrip("\ufeff").strip() and not ln.lstrip("\ufeff").strip().startswith("#")]
         else:
             urls = [u.strip() for u in raw.split(",") if u.strip()]
         for u in urls:
